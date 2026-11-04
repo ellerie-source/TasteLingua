@@ -1,0 +1,6 @@
+{
+  "name": "TasteLingua - 世界美食英語學習平台",
+  "description": "結合生成式AI與即時形成性評量之世界美食英語學習平台，專為高職一年級學生打造的情境式語言探索與即時評量系統。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
