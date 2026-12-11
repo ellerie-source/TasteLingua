@@ -1,7 +1,6 @@
 import React from 'react';
-import { Utensils, Compass, BookOpenCheck, BrainCircuit, Sparkles, Award, Volume2, UploadCloud, Layers } from 'lucide-react';
+import { Award, Lock, Volume2 } from 'lucide-react';
 import { DifficultyLevel } from '../types';
-import { DIFFICULTY_CONFIGS } from '../data/foodData';
 
 interface HeaderProps {
   activeTab: string;
@@ -12,6 +11,8 @@ interface HeaderProps {
   totalSoulFoods: number;
   currentDifficulty: DifficultyLevel;
   onDifficultyChange: (level: DifficultyLevel) => void;
+  isPassportUnlocked?: boolean;
+  completedTasksCount?: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -22,122 +23,138 @@ export const Header: React.FC<HeaderProps> = ({
   unlockedCount,
   totalSoulFoods,
   currentDifficulty,
-  onDifficultyChange
+  onDifficultyChange,
+  isPassportUnlocked = false,
+  completedTasksCount = 0
 }) => {
-  const diffConfig = DIFFICULTY_CONFIGS[currentDifficulty] || DIFFICULTY_CONFIGS.intermediate;
-
-  const tabs = [
-    { id: 'quest', label: '1. 探索靈魂美食', sublabel: 'Soul Food Quest', icon: Compass },
-    { id: 'vocab', label: '2. 雙語情境單字卡', sublabel: 'Sensory Vocab', icon: BookOpenCheck },
-    { id: 'quiz', label: '3. 即時形成性評量', sublabel: 'Formative AI Quiz', icon: BrainCircuit },
-    { id: 'critic', label: '4. AI 料理評論家', sublabel: 'Critic Studio', icon: Sparkles },
-    { id: 'upload', label: '5. 自訂教材與題目', sublabel: 'Upload & Custom', icon: UploadCloud },
-    { id: 'passport', label: '6. 美食護照 & 歷程', sublabel: 'Passport & Portfolio', icon: Award },
+  const navItems = [
+    { id: 'quest', label: '1. 探索美食' },
+    { id: 'vocab', label: '2. 單字卡' },
+    { id: 'quiz', label: '3. 即時評量' },
+    { id: 'critic', label: '4. 料理評論' },
+    { id: 'passport', label: '5. 美食護照' },
   ];
 
   return (
-    <header className="sticky top-0 z-40 bg-[#fcfbf7]/95 backdrop-blur-md border-b border-stone-200">
-      {/* Top Banner / Identity */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-amber-600 to-orange-500 flex items-center justify-center text-white shadow-sm">
-            <Utensils className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-serif-display text-2xl font-bold tracking-tight text-stone-900">
-                TasteLingua
-              </span>
-              <span className="text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200">
-                高職一年級·世界美食英語情境探索
-              </span>
-            </div>
-            <p className="text-xs text-stone-500 hidden sm:block">
-              結合生成式 AI 與即時形成性評量之情境式英語學習平台 (SLT × TBLT)
-            </p>
-          </div>
-        </div>
+    <header className="sticky top-0 z-40 bg-[#FFF8EC]/90 backdrop-blur-md border-b border-amber-200/70">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4 lg:gap-8">
+        {/* Zone 1: Clean Brand Wordmark */}
+        <button
+          type="button"
+          onClick={() => setActiveTab('quest')}
+          className="font-serif-display text-2xl font-bold tracking-tight text-stone-900 whitespace-nowrap shrink-0 hover:text-amber-700 transition-colors"
+        >
+          TasteLingua
+        </button>
 
-        {/* Global Controls */}
-        <div className="flex flex-wrap items-center gap-2.5 self-end md:self-center text-xs">
-          {/* Difficulty & Pedagogy Badge with Dropdown */}
-          <div className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-stone-200 shadow-2xs">
-            <Layers className="w-3.5 h-3.5 text-amber-600" />
-            <span className="text-stone-500">教學難度:</span>
+        {/* Zone 2: 5 Single-Line Navigation Links */}
+        <nav className="hidden md:flex items-center gap-6 overflow-x-auto no-scrollbar">
+          {navItems.map((item) => {
+            const isActive = activeTab === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`relative py-1.5 text-sm font-semibold whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 ${
+                  isActive
+                    ? 'text-stone-900'
+                    : 'text-stone-500 hover:text-stone-900'
+                }`}
+              >
+                <span>{item.label}</span>
+                {item.id === 'passport' && !isPassportUnlocked && (
+                  <Lock className="w-3.5 h-3.5 text-amber-700" />
+                )}
+                {isActive && (
+                  <span className="absolute inset-x-0 -bottom-[17px] h-0.5 bg-amber-600 rounded-full" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Zone 3: Compact Controls + Primary Passport Status */}
+        <div className="flex items-center gap-2.5 shrink-0 text-xs">
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg">
+            <span className="text-stone-500 whitespace-nowrap">難度</span>
             <select
               value={currentDifficulty}
               onChange={(e) => onDifficultyChange(e.target.value as DifficultyLevel)}
-              className="bg-transparent text-stone-900 font-bold focus:outline-hidden cursor-pointer text-xs"
+              aria-label="教學難度"
+              className="bg-transparent text-stone-900 font-bold focus:outline-hidden cursor-pointer"
             >
-              <option value="beginner">基礎啟航 (A1-A2 · 鷹架 SLT)</option>
-              <option value="intermediate">進階專業 (A2-B1 · 任務 TBLT)</option>
-              <option value="advanced">高階主廚 (B1-B2 · 批判建構)</option>
+              <option value="A1">A1</option>
+              <option value="A2">A2</option>
+              <option value="B1">B1</option>
+              <option value="B2">B2</option>
+              <option value="C1">C1</option>
             </select>
           </div>
 
-          {/* Audio Speed Scaffolding */}
-          <div className="flex items-center gap-1 bg-stone-100 px-2 py-1 rounded-lg border border-stone-200">
-            <Volume2 className="w-3.5 h-3.5 text-stone-500" />
+          <div className="hidden sm:flex items-center gap-0.5 p-1 bg-stone-100 rounded-lg border border-stone-200/80">
+            <Volume2 className="w-3.5 h-3.5 text-stone-500 mx-1" />
             <button
+              type="button"
               onClick={() => setSpeechRate(0.8)}
-              className={`px-1.5 py-0.5 rounded transition-all ${
-                speechRate === 0.8
-                  ? 'bg-amber-600 text-white font-semibold shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900'
+              className={`px-2 py-0.5 rounded font-semibold whitespace-nowrap transition-colors ${
+                speechRate === 0.8 ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
               }`}
-              title="0.8x 慢速清晰朗讀，適合初學者"
+              title="慢速 0.8x"
             >
               0.8x
             </button>
             <button
+              type="button"
               onClick={() => setSpeechRate(1.0)}
-              className={`px-1.5 py-0.5 rounded transition-all ${
-                speechRate === 1.0
-                  ? 'bg-amber-600 text-white font-semibold shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900'
+              className={`px-2 py-0.5 rounded font-semibold whitespace-nowrap transition-colors ${
+                speechRate === 1.0 ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-500 hover:text-stone-900'
               }`}
-              title="1.0x 正常原速"
+              title="原速 1.0x"
             >
               1.0x
             </button>
           </div>
 
-          {/* Quick Passport Stat */}
           <button
+            type="button"
             onClick={() => setActiveTab('passport')}
-            className="flex items-center gap-1.5 px-2.5 py-1 bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg text-amber-900 transition-colors"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg font-semibold whitespace-nowrap shrink-0 transition-colors tabular-nums ${
+              isPassportUnlocked
+                ? 'bg-stone-900 hover:bg-stone-800 text-amber-300'
+                : 'bg-white hover:bg-stone-100 text-stone-700 border border-stone-200'
+            }`}
           >
-            <Award className="w-3.5 h-3.5 text-amber-600" />
-            <span>護照: <strong>{unlockedCount}/{totalSoulFoods}</strong></span>
+            {isPassportUnlocked ? (
+              <>
+                <Award className="w-3.5 h-3.5 text-amber-400" />
+                <span>護照 {unlockedCount}/{totalSoulFoods}</span>
+              </>
+            ) : (
+              <>
+                <Lock className="w-3.5 h-3.5 text-stone-500" />
+                <span>護照 {completedTasksCount}/4</span>
+              </>
+            )}
           </button>
         </div>
       </div>
 
-      {/* Primary Task-Based Mission Navigation */}
-      <nav className="max-w-7xl mx-auto px-4 sm:px-6">
-        <div className="flex items-center gap-1 overflow-x-auto no-scrollbar border-t border-stone-100 py-1.5">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs md:text-sm font-medium transition-all whitespace-nowrap ${
-                  isActive
-                    ? 'bg-stone-900 text-amber-300 shadow-sm'
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/80'
-                }`}
-              >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-amber-400' : 'text-stone-400'}`} />
-                <span className="font-semibold">{tab.label}</span>
-                <span className="hidden lg:inline text-[11px] opacity-70">
-                  ({tab.sublabel})
-                </span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Compact Mobile Navigation Row */}
+      <nav className="md:hidden flex items-center gap-1 overflow-x-auto no-scrollbar px-4 py-1.5 border-t border-stone-100">
+        {navItems.map((item) => {
+          const isActive = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setActiveTab(item.id)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
+                isActive ? 'bg-stone-900 text-amber-300' : 'text-stone-600 hover:bg-stone-100'
+              }`}
+            >
+              {item.label}
+            </button>
+          );
+        })}
       </nav>
     </header>
   );

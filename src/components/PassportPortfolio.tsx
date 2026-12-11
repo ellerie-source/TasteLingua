@@ -1,395 +1,343 @@
-import React, { useState } from 'react';
-import { SOUL_FOODS, VOCABULARY_LIST } from '../data/foodData';
-import { PassportRecord, QuizQuestion } from '../types';
-import { playSoundEffect } from '../utils/audio';
-import { Award, Stamp, CheckCircle2, AlertTriangle, Printer, RotateCcw, Sparkles, BookOpen, User, School, Calendar } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { ALL_QUEST_DISHES, VOCABULARY_LIST } from '../data/foodData';
+import { PassportRecord, QuizQuestion, SoulFoodDish } from '../types';
+import { DishVisual } from './DishVisual';
+import { CheckCircle2, RotateCcw, Lock, Home, BookOpen, ArrowRight, Sparkles } from 'lucide-react';
 
 interface PassportPortfolioProps {
   passport: PassportRecord;
   onRetestMistakes: (questions: QuizQuestion[]) => void;
+  onOpenFoodCard?: (dish: SoulFoodDish) => void;
+  onNavigateToHome?: () => void;
+  onNavigateToVocab?: (word?: string) => void;
 }
 
 export const PassportPortfolio: React.FC<PassportPortfolioProps> = ({
   passport,
   onRetestMistakes,
+  onOpenFoodCard,
+  onNavigateToHome,
+  onNavigateToVocab,
 }) => {
-  const [activeTab, setActiveTab] = useState<'passport' | 'mistakes' | 'portfolio'>('passport');
-  const [studentName, setStudentName] = useState('陳小明 (Ming Chen)');
-  const [studentSchool, setStudentSchool] = useState('市立高職 餐飲管理科一年級');
+  const [activeTab, setActiveTab] = useState<'passport' | 'mistakes'>('passport');
 
-  const handlePrint = () => {
-    playSoundEffect('click');
-    window.print();
-  };
+  // Compute which core lesson words have been covered by unlocked dishes vs still unlearned
+  const { coveredWordIds, unlearnedWords, remainingDishesCount } = useMemo(() => {
+    const unlockedSet = new Set(passport.unlockedDishes);
+    const covered = new Set<string>();
+    for (const dish of ALL_QUEST_DISHES) {
+      if (unlockedSet.has(dish.id)) {
+        for (const adj of dish.keyAdjectives) {
+          covered.add(adj.toLowerCase());
+        }
+      }
+    }
+    const missing = VOCABULARY_LIST.filter((v) => !covered.has(v.id));
+    const remaining = ALL_QUEST_DISHES.length - passport.unlockedDishes.length;
+    return {
+      coveredWordIds: covered,
+      unlearnedWords: missing,
+      remainingDishesCount: remaining,
+    };
+  }, [passport.unlockedDishes]);
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      {/* Top Banner */}
-      <div className="mb-6 p-4 bg-stone-900 text-amber-300 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2.5">
-          <span className="p-1.5 bg-amber-400/20 rounded-lg text-amber-400">
-            <Award className="w-4 h-4" />
-          </span>
-          <div>
-            <strong className="text-white text-sm">學習成就與 108 課綱學習歷程檔案 (Portfolio & Passport)</strong>
-            <p className="text-stone-300 mt-0.5">
-              記錄跨國美食戳章、即時形成性評量錯題診斷，可一鍵匯出學習成果證明。
-            </p>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      {/* Header Strip + Home Return */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-200/80">
+        <h1 className="text-xl sm:text-2xl font-bold font-serif-display text-stone-900">
+          世界美食護照
+        </h1>
+
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <div className="flex items-center gap-1 p-1 bg-stone-100 rounded-lg border border-stone-200/80">
+            <button
+              onClick={() => setActiveTab('passport')}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                activeTab === 'passport' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              美食印章 ({passport.unlockedDishes.length}/{ALL_QUEST_DISHES.length})
+            </button>
+            <button
+              onClick={() => setActiveTab('mistakes')}
+              className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap ${
+                activeTab === 'mistakes' ? 'bg-white text-stone-900 shadow-2xs' : 'text-stone-600 hover:text-stone-900'
+              }`}
+            >
+              錯題複習 ({passport.mistakeBank.length})
+            </button>
           </div>
-        </div>
-        <div className="flex items-center gap-1.5 self-end sm:self-center">
-          <button
-            onClick={() => setActiveTab('passport')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              activeTab === 'passport' ? 'bg-amber-500 text-stone-950 font-bold' : 'text-stone-300 hover:text-white'
-            }`}
-          >
-            美食護照
-          </button>
-          <button
-            onClick={() => setActiveTab('mistakes')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              activeTab === 'mistakes' ? 'bg-amber-500 text-stone-950 font-bold' : 'text-stone-300 hover:text-white'
-            }`}
-          >
-            錯題重溫本 ({passport.mistakeBank.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('portfolio')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-              activeTab === 'portfolio' ? 'bg-amber-500 text-stone-950 font-bold' : 'text-stone-300 hover:text-white'
-            }`}
-          >
-            學習歷程證明
-          </button>
+
+          {onNavigateToHome && (
+            <button
+              type="button"
+              onClick={onNavigateToHome}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-stone-900 hover:bg-stone-800 text-amber-300 text-xs font-semibold transition-colors whitespace-nowrap"
+            >
+              <Home className="w-3.5 h-3.5" />
+              <span>回到主頁</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {activeTab === 'passport' && (
-        /* Passport View */
+      {activeTab === 'passport' ? (
         <div className="space-y-6">
-          <div className="bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-8">
-            <div className="flex items-center justify-between mb-6 pb-4 border-b border-stone-100">
-              <div>
-                <h3 className="text-xl font-bold font-serif-display text-stone-900 flex items-center gap-2">
-                  <Stamp className="w-5 h-5 text-amber-600" />
-                  <span>TasteLingua 世界美食護照戳章</span>
-                </h3>
-                <p className="text-xs text-stone-500 mt-1">
-                  完成任務一靈魂美食探索，即可點亮對應國家的美食印章與高階形容詞勳章。
-                </p>
+          {/* Clean 4-Metric Row */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 tabular-nums">
+            <div className="p-4 bg-white rounded-xl border border-stone-200/90">
+              <span className="text-xs text-stone-500 block">已收集印章</span>
+              <div className="text-2xl font-bold font-mono text-stone-900 mt-1">
+                {passport.unlockedDishes.length} / {ALL_QUEST_DISHES.length}
               </div>
-              <span className="text-xs font-bold text-amber-800 bg-amber-100 px-3 py-1 rounded-full">
-                已收集 {passport.unlockedDishes.length} / {SOUL_FOODS.length} 枚印章
-              </span>
+            </div>
+            <div className="p-4 bg-white rounded-xl border border-stone-200/90">
+              <span className="text-xs text-stone-500 block">已搭配學習單字</span>
+              <div className="text-2xl font-bold font-mono text-amber-700 mt-1">
+                {VOCABULARY_LIST.length - unlearnedWords.length} / {VOCABULARY_LIST.length}
+              </div>
+            </div>
+            <div className="p-4 bg-white rounded-xl border border-stone-200/90">
+              <span className="text-xs text-stone-500 block">評量最高分</span>
+              <div className="text-2xl font-bold font-mono text-emerald-700 mt-1">
+                {passport.highestQuizScore || 0}
+              </div>
+            </div>
+            <div className="p-4 bg-white rounded-xl border border-stone-200/90">
+              <span className="text-xs text-stone-500 block">待複習錯題</span>
+              <div className="text-2xl font-bold font-mono text-rose-600 mt-1">
+                {passport.mistakeBank.length}
+              </div>
+            </div>
+          </div>
+
+          {/* What Remains to Learn + Return to Home Card */}
+          <div className="bg-white/95 rounded-2xl border border-amber-200/90 p-5 sm:p-6 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-600 shrink-0" />
+                <h2 className="text-base font-bold text-stone-900">
+                  {unlearnedWords.length === 0 && remainingDishesCount === 0 && passport.mistakeBank.length === 0
+                    ? '恭喜！所有料理印章與本課單字都已完成'
+                    : '看看還有什麼還沒學'}
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {onNavigateToVocab && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateToVocab(unlearnedWords[0]?.word)}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-stone-200 hover:bg-stone-50 text-stone-700 text-xs font-semibold transition-colors"
+                  >
+                    <BookOpen className="w-3.5 h-3.5 text-amber-700" />
+                    <span>前往單字卡學習</span>
+                  </button>
+                )}
+                {onNavigateToHome && (
+                  <button
+                    type="button"
+                    onClick={onNavigateToHome}
+                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors"
+                  >
+                    <span>回主頁探索新美食</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            {/* Stamps Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
-              {SOUL_FOODS.map((dish) => {
-                const isUnlocked = passport.unlockedDishes.includes(dish.id);
-                return (
-                  <div
-                    key={dish.id}
-                    className={`p-4 rounded-2xl border text-center relative overflow-hidden transition-all ${
-                      isUnlocked
-                        ? 'bg-amber-50/50 border-amber-300 shadow-xs ring-1 ring-amber-400/30'
-                        : 'bg-stone-50/70 border-stone-200 opacity-60'
-                    }`}
-                  >
-                    <div className="text-3xl mb-2">{dish.flag}</div>
-                    <h4 className="text-sm font-bold text-stone-900">
-                      {dish.countryZh} ({dish.country})
-                    </h4>
-                    <p className="text-xs text-stone-600 font-medium truncate mt-0.5">
-                      {dish.nameZh}
-                    </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-stone-100">
+              {/* Unlearned Core Words */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-stone-700 block">
+                  尚未透過料理搭配練到的單字（{unlearnedWords.length} 個）
+                </span>
+                {unlearnedWords.length === 0 ? (
+                  <p className="text-xs text-emerald-700 font-medium flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>全部 8 個本課核心單字都已涵蓋！</span>
+                  </p>
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {unlearnedWords.map((vocab) => (
+                      <button
+                        key={vocab.id}
+                        type="button"
+                        onClick={() => onNavigateToVocab && onNavigateToVocab(vocab.word)}
+                        className="px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-xs font-semibold text-amber-900 flex items-center gap-1.5 transition-colors"
+                      >
+                        <span className="capitalize font-serif-display font-bold">{vocab.word}</span>
+                        <span className="text-stone-500">{vocab.meaningZh}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-                    <div className="mt-3 pt-3 border-t border-stone-200/60 flex flex-wrap justify-center gap-1">
+              {/* Remaining World Dishes & Mistake Reminder */}
+              <div className="space-y-2">
+                <span className="text-xs font-bold text-stone-700 block">
+                  待蒐集世界料理與錯題
+                </span>
+                <div className="flex flex-wrap items-center gap-2 text-xs">
+                  {remainingDishesCount > 0 ? (
+                    <span className="px-3 py-1.5 rounded-lg bg-stone-100 text-stone-700 font-medium">
+                      還有 {remainingDishesCount} 道世界美食尚未解鎖
+                    </span>
+                  ) : (
+                    <span className="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 font-medium">
+                      12 道料理印章已全數集齊
+                    </span>
+                  )}
+
+                  {passport.mistakeBank.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('mistakes')}
+                      className="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 font-semibold transition-colors"
+                    >
+                      有 {passport.mistakeBank.length} 題錯題待複習 →
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* 12-Dish Gallery */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {ALL_QUEST_DISHES.map((dish) => {
+              const isUnlocked = passport.unlockedDishes.includes(dish.id);
+              return (
+                <div
+                  key={dish.id}
+                  onClick={() => {
+                    if (isUnlocked && onOpenFoodCard) {
+                      onOpenFoodCard(dish);
+                    }
+                  }}
+                  className={`rounded-2xl border overflow-hidden transition-all flex flex-col justify-between group select-none ${
+                    isUnlocked
+                      ? 'bg-white border-amber-300 shadow-xs hover:shadow-md hover:-translate-y-0.5 cursor-pointer'
+                      : 'bg-stone-100 border-stone-200 opacity-75 cursor-not-allowed'
+                  }`}
+                >
+                  <div className="relative h-40 w-full overflow-hidden bg-stone-900">
+                    <DishVisual
+                      dish={dish}
+                      dimmed={!isUnlocked}
+                      imgClassName={isUnlocked ? 'group-hover:scale-105 transition-transform duration-500' : ''}
+                    />
+
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/25 p-3 flex flex-col justify-between">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold text-white">
+                          {dish.flag} {dish.countryZh}
+                        </span>
+                        {isUnlocked && (
+                          <span className="w-6 h-6 rounded-full bg-amber-500 text-stone-950 font-bold flex items-center justify-center text-xs">
+                            ★
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {!isUnlocked && (
+                      <div className="absolute inset-0 bg-stone-950/60 backdrop-blur-[1px] flex flex-col items-center justify-center text-white">
+                        <Lock className="w-5 h-5 text-amber-300 mb-1" />
+                        <span className="text-xs font-semibold text-stone-200">尚未解鎖</span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="p-4 space-y-2.5">
+                    <div>
+                      <h3 className={`text-base font-bold font-serif-display ${isUnlocked ? 'text-stone-900' : 'text-stone-500'}`}>
+                        {dish.nameZh}
+                      </h3>
+                      <p className="text-xs text-stone-400 truncate">{dish.nameEn}</p>
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 text-xs font-mono">
                       {dish.keyAdjectives.map((adj) => (
                         <span
                           key={adj}
-                          className="text-[10px] px-1.5 py-0.5 rounded bg-white border border-stone-200 font-mono text-stone-700 font-semibold"
+                          className={
+                            coveredWordIds.has(adj.toLowerCase())
+                              ? 'text-emerald-700 font-semibold'
+                              : 'text-stone-400'
+                          }
                         >
                           {adj}
                         </span>
                       ))}
                     </div>
 
-                    <div className="mt-3">
+                    <div className="pt-2.5 border-t border-stone-100 flex items-center justify-between text-xs">
                       {isUnlocked ? (
-                        <span className="text-[11px] font-bold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3" />
-                          已點亮印章
+                        <span className="font-semibold text-amber-800 flex items-center gap-1">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                          <span>開啟專屬美食卡 →</span>
                         </span>
                       ) : (
-                        <span className="text-[11px] text-stone-400 italic">
-                          前往任務一解鎖
-                        </span>
+                        <span className="text-stone-400">回主頁探索解鎖</span>
                       )}
                     </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        /* Mistake Notebook */
+        <div className="bg-white rounded-2xl border border-stone-200/90 p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100">
+            <h2 className="text-lg font-bold text-stone-900">評量錯題重溫</h2>
+            {passport.mistakeBank.length > 0 && (
+              <button
+                onClick={() => onRetestMistakes(passport.mistakeBank.map((m) => m.question))}
+                className="flex items-center gap-1.5 px-4 py-2 bg-stone-900 hover:bg-stone-800 text-amber-300 rounded-lg text-xs font-semibold transition-colors self-start sm:self-auto"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>重測錯題</span>
+              </button>
+            )}
+          </div>
+
+          {passport.mistakeBank.length === 0 ? (
+            <div className="text-center py-12 space-y-2">
+              <CheckCircle2 className="w-9 h-9 text-emerald-500 mx-auto" />
+              <p className="text-sm font-bold text-stone-800">目前沒有錯題紀錄</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {passport.mistakeBank.map((record, idx) => {
+                const correctOpt = record.question.options.find((o) => o.isCorrect);
+                return (
+                  <div
+                    key={idx}
+                    className="p-4 rounded-xl bg-stone-50/70 border border-stone-200/80 space-y-2"
+                  >
+                    <div className="flex items-center justify-between text-xs">
+                      <span className="font-bold text-amber-900">{record.question.targetWord}</span>
+                      <span className="text-stone-400 tabular-nums">
+                        {new Date(record.date).toLocaleDateString()}
+                      </span>
+                    </div>
+                    <p className="text-sm font-semibold text-stone-900">{record.question.question}</p>
+                    <div className="flex flex-wrap gap-4 text-xs pt-1">
+                      <span className="text-rose-700">錯選：{record.wrongChoice}</span>
+                      <span className="text-emerald-700">正解：{correctOpt?.text}</span>
+                    </div>
+                    <p className="text-xs text-stone-600 pt-1">{correctOpt?.explanation}</p>
                   </div>
                 );
               })}
             </div>
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'mistakes' && (
-        /* Mistake Notebook View */
-        <div className="space-y-6">
-          <div className="bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 pb-4 border-b border-stone-100">
-              <div>
-                <h3 className="text-xl font-bold font-serif-display text-stone-900 flex items-center gap-2">
-                  <AlertTriangle className="w-5 h-5 text-amber-600" />
-                  <span>形成性評量錯題重溫本 (Formative Mistake Notebook)</span>
-                </h3>
-                <p className="text-xs text-stone-500 mt-1">
-                  紀錄評量中曾產生認知偏差之題目，提供語義分析與一鍵重測機制。
-                </p>
-              </div>
-
-              {passport.mistakeBank.length > 0 && (
-                <button
-                  onClick={() => onRetestMistakes(passport.mistakeBank.map((m) => m.question))}
-                  className="flex items-center gap-1.5 px-4 py-2 bg-stone-900 hover:bg-stone-800 text-amber-300 rounded-xl text-xs font-bold shadow-xs transition-colors"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>進行錯題一鍵重測 (Retest All Mistakes)</span>
-                </button>
-              )}
-            </div>
-
-            {passport.mistakeBank.length === 0 ? (
-              <div className="text-center py-12 space-y-2">
-                <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
-                <h4 className="text-base font-bold text-stone-800">
-                  太厲害了！目前沒有未釐清的錯題！
-                </h4>
-                <p className="text-xs text-stone-500">
-                  你在先前的即時形成性評量中表現優異，或是尚未完成評量。
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {passport.mistakeBank.map((record, idx) => {
-                  const correctOpt = record.question.options.find((o) => o.isCorrect);
-                  const wrongOpt = record.question.options.find(
-                    (o) => o.text.toLowerCase() === record.wrongChoice.toLowerCase()
-                  );
-
-                  return (
-                    <div
-                      key={idx}
-                      className="p-5 rounded-2xl bg-stone-50/70 border border-stone-200 space-y-3"
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-amber-900 bg-amber-100 px-2 py-0.5 rounded">
-                          目標單字：{record.question.targetWord}
-                        </span>
-                        <span className="text-[11px] text-stone-400 font-mono">
-                          測驗時間：{new Date(record.date).toLocaleDateString()}
-                        </span>
-                      </div>
-
-                      <p className="text-xs text-stone-600 font-medium">
-                        情境：{record.question.scenarioZh}
-                      </p>
-                      <p className="text-sm font-semibold text-stone-900">
-                        {record.question.questionZh}
-                      </p>
-
-                      <div className="p-3 bg-white rounded-xl border border-stone-200 text-xs space-y-2">
-                        <div className="flex flex-wrap items-center gap-4">
-                          <span className="text-rose-700">
-                            ❌ 先前劃記: <strong>{record.wrongChoice}</strong>{' '}
-                            {wrongOpt && `(${wrongOpt.labelZh})`}
-                          </span>
-                          <span className="text-emerald-700">
-                            ✅ 正確答案: <strong>{correctOpt?.text}</strong>{' '}
-                            {correctOpt && `(${correctOpt.labelZh})`}
-                          </span>
-                        </div>
-                        <div className="pt-2 border-t border-stone-100 text-stone-700 leading-relaxed">
-                          <strong className="text-amber-900">💡 專家解析：</strong>
-                          {correctOpt?.explanation}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {activeTab === 'portfolio' && (
-        /* Vocational 108 Dossier Printable View */
-        <div className="space-y-6">
-          <div className="bg-white rounded-3xl border border-stone-200 shadow-sm p-6 sm:p-10 print:border-none print:shadow-none print:p-0">
-            {/* Action Bar (Hidden when printing) */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-8 pb-4 border-b border-stone-100 print:hidden">
-              <div>
-                <h3 className="text-xl font-bold font-serif-display text-stone-900">
-                  108 課綱 高職多元學習表現證明單
-                </h3>
-                <p className="text-xs text-stone-500 mt-1">
-                  可直接列印或儲存為 PDF，作為高職餐飲、觀光、外語科自主學習與形成性評量證明。
-                </p>
-              </div>
-              <button
-                onClick={handlePrint}
-                className="flex items-center gap-1.5 px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors self-end sm:self-center"
-              >
-                <Printer className="w-4 h-4" />
-                <span>列印 / 匯出 PDF 學習證明</span>
-              </button>
-            </div>
-
-            {/* Editable Student Info (Hidden input borders when printing) */}
-            <div className="p-6 bg-stone-50 rounded-2xl border border-stone-200 mb-8 print:bg-white print:border-stone-400">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block mb-1">
-                    學生姓名 (Student Name)
-                  </label>
-                  <input
-                    type="text"
-                    value={studentName}
-                    onChange={(e) => setStudentName(e.target.value)}
-                    className="w-full p-2 bg-white border border-stone-200 rounded-lg text-xs font-semibold text-stone-900 print:border-none print:p-0"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block mb-1">
-                    學校 / 科別年級 (Department & Grade)
-                  </label>
-                  <input
-                    type="text"
-                    value={studentSchool}
-                    onChange={(e) => setStudentSchool(e.target.value)}
-                    className="w-full p-2 bg-white border border-stone-200 rounded-lg text-xs font-semibold text-stone-900 print:border-none print:p-0"
-                  />
-                </div>
-                <div>
-                  <label className="text-[11px] font-bold uppercase tracking-wider text-stone-500 block mb-1">
-                    研習與評量日期 (Date)
-                  </label>
-                  <div className="p-2 bg-white border border-stone-200 rounded-lg text-xs font-semibold text-stone-700 print:border-none print:p-0">
-                    {new Date().toLocaleDateString('zh-TW', { year: 'numeric', month: 'long', day: 'numeric' })}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Official Report Content */}
-            <div className="space-y-6">
-              <div className="text-center pb-4 border-b border-stone-200">
-                <span className="text-xs uppercase font-mono tracking-widest text-amber-800">
-                  TasteLingua Formative Assessment Certificate
-                </span>
-                <h1 className="text-2xl sm:text-3xl font-bold font-serif-display text-stone-900 mt-1">
-                  世界美食英語情境探索與即時形成性評量 研習證明
-                </h1>
-                <p className="text-xs text-stone-600 mt-1">
-                  本系統依據「情境教學法 (SLT)」、「任務型語言教學法 (TBLT)」與「形成性評量理論」建構
-                </p>
-              </div>
-
-              {/* Statistical Metrics */}
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center">
-                <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200">
-                  <span className="text-[11px] text-stone-500 block">探索美食料理</span>
-                  <div className="text-xl font-bold font-mono text-stone-900 mt-1">
-                    {passport.unlockedDishes.length} / {SOUL_FOODS.length} 道
-                  </div>
-                </div>
-                <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200">
-                  <span className="text-[11px] text-stone-500 block">精熟感官詞彙</span>
-                  <div className="text-xl font-bold font-mono text-amber-700 mt-1">
-                    {VOCABULARY_LIST.length} 個
-                  </div>
-                </div>
-                <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200">
-                  <span className="text-[11px] text-stone-500 block">自適應評量階級</span>
-                  <div className="text-sm font-bold text-stone-900 mt-1.5 capitalize">
-                    {passport.currentAdaptiveLevel === 'advanced' ? '高階主廚 B1-B2' : passport.currentAdaptiveLevel === 'beginner' ? '基礎啟航 A1-A2' : '進階專業 A2-B1'}
-                  </div>
-                </div>
-                <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200">
-                  <span className="text-[11px] text-stone-500 block">評量最高成績</span>
-                  <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
-                    {passport.highestQuizScore || 100} 分
-                  </div>
-                </div>
-                <div className="p-3 bg-stone-50 rounded-2xl border border-stone-200 col-span-2 sm:col-span-1">
-                  <span className="text-[11px] text-stone-500 block">自訂匯入教材</span>
-                  <div className="text-xl font-bold font-mono text-stone-900 mt-1">
-                    {(passport.customMaterials || []).length} 份
-                  </div>
-                </div>
-              </div>
-
-              {/* Custom Materials History */}
-              {passport.customMaterials && passport.customMaterials.length > 0 && (
-                <div className="p-4 bg-stone-50 rounded-2xl border border-stone-200 space-y-2">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-stone-600">
-                    自訂上傳學習教材與題組紀錄 (Custom Materials Portfolio):
-                  </h4>
-                  <div className="space-y-1.5 pt-1">
-                    {(passport.customMaterials || []).map((mat: any, i: number) => (
-                      <div key={mat.id || i} className="p-2.5 bg-white rounded-xl border border-stone-200 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-stone-800 truncate mr-2">{mat.title}</span>
-                        <div className="flex items-center gap-2 shrink-0 text-stone-500 font-mono text-[11px]">
-                          <span>{(mat.questions || mat.generatedQuestions || []).length} 題</span>
-                          <span>·</span>
-                          <span>{new Date(mat.uploadedAt || mat.createdAt || Date.now()).toLocaleDateString()}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Mastered Vocabulary Summary */}
-              <div className="p-5 bg-stone-50 rounded-2xl border border-stone-200 space-y-2">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-stone-600">
-                  已掌握之高階美食感官英語核心指標 (Mastered Sensory Descriptors):
-                </h4>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {VOCABULARY_LIST.map((w) => (
-                    <span
-                      key={w.id}
-                      className="px-2.5 py-1 rounded-lg bg-white border border-stone-200 text-xs font-semibold text-stone-800"
-                    >
-                      {w.word} ({w.meaningZh})
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Pedagogical Certification Statement */}
-              <div className="text-xs text-stone-600 leading-relaxed p-4 bg-amber-50/50 rounded-xl border border-amber-200/60">
-                茲證明該生於 TasteLingua 英語學習平台中，完成世界美食情境探索任務、雙語感官詞彙精熟，並通過生成式 AI 動態情境即時評量、自訂多元教材題庫解析與認知診斷，展現出高職一年級在國際觀光餐飲外語之優異自主學習素養。
-              </div>
-
-              {/* Signatures */}
-              <div className="pt-8 flex justify-between items-end text-xs text-stone-600 border-t border-stone-200">
-                <div>
-                  <p>學習平台：TasteLingua AI 形成性評量實驗室</p>
-                  <p className="mt-0.5">認證編號：TL-{Date.now().toString().slice(-8)}</p>
-                </div>
-                <div className="text-right space-y-4">
-                  <div className="w-40 border-b border-stone-400 pb-1 text-center text-stone-400">
-                    指導教師 / 評核者簽章
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
       )}
     </div>

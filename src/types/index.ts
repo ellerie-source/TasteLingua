@@ -1,6 +1,6 @@
 export type SensoryCategory = 'taste' | 'texture' | 'flavor' | 'aroma' | 'finish';
 
-export type DifficultyLevel = 'beginner' | 'intermediate' | 'advanced';
+export type DifficultyLevel = 'A1' | 'A2' | 'B1' | 'B2' | 'C1';
 
 export interface DifficultyConfig {
   id: DifficultyLevel;
@@ -71,6 +71,34 @@ export interface SoulFoodDish {
   quote: string;
   badgeName: string;
   colorTheme: string;
+  imageUrl?: string;
+}
+
+export interface SoulFoodQuestOption {
+  id: string;
+  dishId: string;
+  optionImage: string;
+  personalityTagZh: string;
+  textZh: string;
+  textEn: string;
+  traitKeyword: string;
+  sensoryWeights: {
+    sweet: number;
+    savory: number;
+    tangy: number;
+    spicy: number;
+    rich: number;
+  };
+}
+
+export interface SoulFoodQuestQuestion {
+  id: string;
+  step: number;
+  titleZh: string;
+  titleEn: string;
+  questionZh: string;
+  questionEn: string;
+  options: SoulFoodQuestOption[];
 }
 
 export interface QuizOption {
@@ -93,21 +121,7 @@ export interface QuizQuestion {
   userAnswer?: string;
   isAnsweredCorrectly?: boolean;
   difficulty?: DifficultyLevel;
-  source?: 'curated' | 'ai' | 'custom';
-}
-
-export interface CustomMaterial {
-  id: string;
-  title: string;
-  rawText: string;
-  summaryZh: string;
-  difficulty?: DifficultyLevel;
-  extractedWords: string[];
-  generatedQuestions?: QuizQuestion[];
-  questions?: QuizQuestion[];
-  createdAt?: string;
-  uploadedAt?: string;
-  sourceType?: string;
+  source?: 'curated' | 'ai';
 }
 
 export interface AssessmentSummary {
@@ -122,13 +136,25 @@ export interface AssessmentSummary {
   adaptiveNote?: string;
 }
 
+export type CriticGrade = 'A' | 'B' | 'C' | 'D';
+
 export interface AICritiqueResult {
-  score: number;
+  passed?: boolean;
+  grade: CriticGrade;
+  gradeReasonZh: string;
+  errorAnalysisZh: string;
   cefrLevel: string;
+  cefrReasonZh?: string;
   detectedSensoryWords: string[];
+  spellingCorrections?: Array<{
+    wrong: string;
+    correct: string;
+  }>;
   feedbackZh: string;
   grammarCorrection: string;
-  improvedSentence: string;
+  writingSuggestionZh?: string;
+  betterSentenceEn?: string;
+  improvedSentence?: string;
   chefPraise: string;
 }
 
@@ -138,7 +164,6 @@ export interface PassportRecord {
   highestQuizScore: number;
   collectedWords: string[];
   currentAdaptiveLevel?: DifficultyLevel;
-  customMaterials?: CustomMaterial[];
   stamps: Array<{
     country: string;
     flag: string;
